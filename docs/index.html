@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuestSealDojo — Starfall Grimoire VR | Standalone Meta Quest 3 Spellcasting</title>
+  <meta name="description" content="QuestSealDojo is a first-person VR wand-spellcasting and grimoire action sandbox built for Meta Quest 3 in Unity 6 URP, featuring custom single-draw-call volumetric shaders, 372 spells, and 2-player LAN co-op." />
+  <meta property="og:title" content="QuestSealDojo — Starfall Grimoire VR" />
+  <meta property="og:description" content="Physical VR wand spellcasting, 372 combinatorial spells, custom mobile-VR volumetric fire & wet-stone shaders for Meta Quest 3." />
+  <meta property="og:image" content="media/hero-firelight.jpg" />
+  <style>
+    :root {
+      --bg: #090c11;
+      --bg-elev: #111621;
+      --bg-card: #151c29;
+      --border: rgba(245, 179, 86, 0.16);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --text: #f3efe6;
+      --muted: #a3adbf;
+      --amber: #f59e0b;
+      --gold: #fcd34d;
+      --blue: #60a5fa;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: radial-gradient(1200px 600px at 70% -10%, rgba(245, 158, 11, 0.12), transparent 60%),
+                  radial-gradient(900px 500px at 10% 10%, rgba(59, 130, 246, 0.10), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(9, 12, 17, 0.78);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 66px; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700; font-size: 1.12rem; letter-spacing: 0.04em;
+      color: var(--text); text-decoration: none;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: radial-gradient(circle, #fff3c4 0%, #f59e0b 55%, #b45309 100%);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.85);
+    }
+    .nav-links { display: flex; gap: 22px; align-items: center; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.92rem; transition: color 0.18s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.12); color: var(--gold);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+    }
+    .hero { padding: 64px 0 48px; }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 40px; align-items: center;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.2rem, 4.4vw, 3.45rem);
+      line-height: 1.1; letter-spacing: -0.01em;
+      margin: 16px 0 18px;
+      background: linear-gradient(180deg, #fffaf0 10%, #f1d4a4 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lead { color: #cbd3e1; font-size: 1.06rem; margin-bottom: 26px; max-width: 520px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+      text-decoration: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #0b0e14;
+      box-shadow: 0 8px 26px rgba(245, 158, 11, 0.28);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 32px rgba(245, 158, 11, 0.42); }
+    .btn-secondary {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border-soft);
+    }
+    .btn-secondary:hover { border-color: rgba(245, 158, 11, 0.45); color: var(--gold); }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 18px;
+      font-size: 0.85rem; color: var(--muted);
+      padding-top: 16px; border-top: 1px solid var(--border-soft);
+    }
+    .meta-strip strong { color: var(--text); font-weight: 600; }
+    .media-frame {
+      position: relative; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border);
+      background: #06080c;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 60px rgba(245, 158, 11, 0.08);
+    }
+    .media-frame video, .media-frame img {
+      display: block; width: 100%; height: auto;
+    }
+    .caption-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; font-size: 0.8rem; color: var(--muted);
+      background: rgba(12, 16, 24, 0.92); border-top: 1px solid var(--border-soft);
+    }
+    .section { padding: 56px 0; }
+    .section-head { margin-bottom: 28px; }
+    .section-eyebrow {
+      color: var(--amber); font-size: 0.8rem; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.55rem, 2.8vw, 2.2rem); color: #fff8ec; margin-bottom: 10px;
+    }
+    .section-sub { color: var(--muted); max-width: 680px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin: 12px 0 18px;
+    }
+    .stat {
+      background: var(--bg-elev); border: 1px solid var(--border-soft);
+      border-radius: var(--radius); padding: 18px 20px;
+    }
+    .stat-num {
+      font-family: Georgia, serif; font-size: 1.75rem; font-weight: 700; color: var(--gold);
+    }
+    .stat-lbl { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .card {
+      background: var(--bg-elev); border: 1px solid var(--border-soft);
+      border-radius: var(--radius); padding: 24px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--border); }
+    .card h3 { font-size: 1.08rem; color: #fff7e6; margin-bottom: 8px; }
+    .card p { font-size: 0.92rem; color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .tag {
+      font-size: 0.74rem; padding: 3px 9px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05); color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .changelog { display: grid; gap: 12px; }
+    .log-item {
+      display: grid; grid-template-columns: 110px 1fr; gap: 18px; align-items: start;
+      background: var(--bg-elev); border: 1px solid var(--border-soft);
+      border-radius: 12px; padding: 16px 20px;
+    }
+    .ver {
+      font-family: ui-monospace, monospace; font-weight: 700;
+      color: var(--gold); font-size: 0.92rem;
+    }
+    .log-item p { font-size: 0.92rem; color: var(--muted); margin-top: 3px; }
+    .log-item strong { color: var(--text); }
+    footer {
+      margin-top: 40px; padding: 36px 0 48px;
+      border-top: 1px solid var(--border-soft);
+      color: var(--muted); font-size: 0.88rem;
+    }
+    .footer-flex { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    footer a { color: var(--gold); text-decoration: none; }
+    @media (max-width: 900px) {
+      .hero-grid, .grid-3, .grid-2, .stats { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .log-item { grid-template-columns: 1fr; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="brand-dot"></span>
+        QUEST SEAL DOJO
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#tech">VR Shaders</a>
+        <a href="#gallery">In-Engine Media</a>
+        <a href="#devlog">Devlog</a>
+        <a href="https://github.com/Bailing258/QuestSealDojo" target="_blank" rel="noopener">GitHub</a>
+        <span class="pill">Alpha v0.5.8</span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">Standalone Meta Quest 3 VR &bull; Unity 6 URP</span>
+          <h1>Starfall Grimoire.<br />Real Fire in Your Hand.</h1>
+          <p class="lead">
+            <strong>QuestSealDojo</strong> is an indie first-person VR wand-spellcasting sandbox built for standalone Meta Quest 3. Trace aerial runes, flip a living 3D grimoire in your off-hand, fuse 372 elemental spells, and cast custom volumetric magic across a highland castle valley.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/Bailing258/QuestSealDojo/releases/download/v0.5.8-alpha/QuestSealDojo-0.5.8.apk">Download Quest 3 Alpha (v0.5.8 APK)</a>
+            <a class="btn btn-secondary" href="https://github.com/Bailing258/QuestSealDojo" target="_blank" rel="noopener">View Code &amp; Shaders on GitHub</a>
+          </div>
+          <div class="meta-strip">
+            <div><strong>Engine:</strong> Unity 6 (URP 17)</div>
+            <div><strong>XR:</strong> OpenXR + Meta XR SDK</div>
+            <div><strong>Co-op:</strong> 2-Player LAN</div>
+            <div><strong>Status:</strong> Active Alpha (v0.5.8)</div>
+          </div>
+        </div>
+
+        <div class="media-frame">
+          <video autoplay loop muted playsinline controls poster="media/hero-firelight.jpg">
+            <source src="media/firelight-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="caption-bar">
+            <span>Captured in Unity Mobile URP &bull; Firelight Cloister (v0.5.8)</span>
+            <span>Single-Draw-Call Volumetric Flame</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-num">372</div>
+            <div class="stat-lbl">Grimoire Spells across 13 Chapters &amp; 12 Forbidden Arts</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">16</div>
+            <div class="stat-lbl">Elemental Families with Dual-Spell Fusion</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">1 Draw Call</div>
+            <div class="stat-lbl">5-Layer Volumetric Wand Flame, Smoke &amp; 32 Embers</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">Quest 3</div>
+            <div class="stat-lbl">Standalone Android ARM64 Single-Pass Stereo</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Core Gameplay</div>
+          <h2>Built for Tactile Standalone VR Magic</h2>
+          <p class="section-sub">Every spell moves continuously from wand-tip charge to projectile wake and environmental impact, with spatial audio and synchronized Quest haptics.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Physical Wand &amp; Aerial Runes</h3>
+            <p>Hold a walnut-and-brass wand tracked via OpenXR / Meta XR Interaction SDK. Draw elemental seals in mid-air, flick to cast, and feel wand-velocity inertia bend the live flame at the nib.</p>
+            <div class="tag-row">
+              <span class="tag">OpenXR 1.16</span>
+              <span class="tag">XR Hands</span>
+              <span class="tag">Haptics</span>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Interactive 3D Living Grimoire</h3>
+            <p>Open the grimoire in your left hand to browse 13 chapters. Selecting any spell plays its actual miniature 3D choreography directly above the page before you equip or fuse it.</p>
+            <div class="tag-row">
+              <span class="tag">372 Spells</span>
+              <span class="tag">Dual Fusion</span>
+              <span class="tag">Forbidden Arts</span>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Highland Castle &amp; LAN Co-op</h3>
+            <p>Explore a fantasy highland castle terrace populated by 20 roaming creatures, regional bosses, and arcane scroll shrines—playable solo or in 2-player local-network co-op.</p>
+            <div class="tag-row">
+              <span class="tag">20 Creatures</span>
+              <span class="tag">Boss Unlocks</span>
+              <span class="tag">LAN Co-op</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="tech" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Mobile VR Graphics Engineering</div>
+          <h2>Custom HLSL Shaders Tuned for Quest 3</h2>
+          <p class="section-sub">Instead of heavy PC-only post-processing or flat cutout billboards, QuestSealDojo packs volumetric lighting, wet-stone reflections, and optical refraction into lean Single-Pass Instanced Stereo URP shaders.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Single-Draw-Call Volumetric Wand Flame</h3>
+            <p>A procedural 5-part mesh driven by a seamless 4-channel curl-noise &amp; ridged-filament texture: 3D blue-violet laminar pilot nozzle cone, three intersecting silk-fire ribbons with blackbody temperature ramp, rising smoke wisps, optical air halo, and 32 GPU-animated sparks.</p>
+            <div class="tag-row">
+              <span class="tag">WandFlame.shader</span>
+              <span class="tag">Curl Advection</span>
+              <span class="tag">Blackbody Ramp</span>
+            </div>
+          </article>
+          <article class="card">
+            <h3>GGX Wet Limestone &amp; Bokeh Cloister</h3>
+            <p>Real-time microfacet GGX specular, world-space cotangent bump mapping for pebbled leather gloves and chiseled stone, animated broken amber flame reflections inside rain-wet puddles, ACES filmic rolloff, and 9-tap courtyard bokeh.</p>
+            <div class="tag-row">
+              <span class="tag">FirelightSurface.shader</span>
+              <span class="tag">GGX BRDF</span>
+              <span class="tag">ACES Filmic</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">In-Engine Captures</div>
+          <h2>Direct Unity Mobile URP Renders</h2>
+          <p class="section-sub">All screenshots and clips are captured directly from the Quest 3 Mobile URP render profile used in the signed Android APK builds.</p>
+        </div>
+
+        <div class="media-frame" style="margin-bottom: 22px;">
+          <img src="media/shot-before-after.jpg" alt="Concept target vs v0.5.7 static cutout vs v0.5.8 live volumetric flame and GGX wet stone" />
+          <div class="caption-bar">
+            <span>Visual Iteration: Art Target &rarr; v0.5.7 Cutout &rarr; v0.5.8 Volumetric Curl Flame + GGX Wet Stone</span>
+            <span>Unity Mobile URP</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 22px;">
+          <div class="media-frame">
+            <img src="media/shot-impact.jpg" alt="Fireball impact against stone cloister pillar with dynamic firelight flash and sparks" />
+            <div class="caption-bar">
+              <span>Fireball Pillar Impact &amp; Dynamic Flash Lighting</span>
+              <span>v0.5.8</span>
+            </div>
+          </div>
+          <div class="media-frame">
+            <img src="media/shot-elements.jpg" alt="Four elemental spell showcases: Fire, Water refraction, Frost crystal, Wind blades" />
+            <div class="caption-bar">
+              <span>Elemental VFX: Pyre, Optical Water, Faceted Frost, Wind</span>
+              <span>v0.5.6+</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="media-frame">
+          <video loop muted playsinline controls poster="media/shot-elements.jpg">
+            <source src="media/gameplay-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="caption-bar">
+            <span>Highland Castle Terrace Gameplay Showcase (16s)</span>
+            <span>4 Elements + Environmental Interaction</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="devlog" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Active Development</div>
+          <h2>Recent Alpha Build Log</h2>
+        </div>
+        <div class="changelog">
+          <div class="log-item">
+            <div class="ver">v0.5.8</div>
+            <div>
+              <strong>Volumetric Living Wand Flame &amp; GGX Cloister Overhaul</strong>
+              <p>Replaced static flame cutout with single-draw-call 5-layer curl-advected volumetric fire, rising smoke, and 32 embers; upgraded cloister stone/leather/brass to GGX PBR + ACES filmic tone mapping; eliminated pillar impact Z-clipping.</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.7</div>
+            <div>
+              <strong>Firelight Cloister Practice Scene</strong>
+              <p>Added gothic cloister practice arena accessible from the VR title menu with tracked walnut-and-brass wand, gloved hand grip, and real-time dynamic spill lighting.</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.6</div>
+            <div>
+              <strong>Environmental Spell Physics &amp; Optical Matter</strong>
+              <p>Integrated Houdini fire/smoke flipbooks, real-time optical water refraction, faceted ice crystal blooms, and surface scorch footprints.</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.5</div>
+            <div>
+              <strong>Full Cast Choreography &amp; Live Grimoire Previews</strong>
+              <p>Unified charge-flight-impact spell timelines across live combat and miniature 3D grimoire book page previews.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-flex">
+      <div>&copy; 2026 <strong>Bailing258</strong> &bull; QuestSealDojo (Starfall Grimoire VR)</div>
+      <div>Contact: <a href="mailto:a2669521609@gmail.com">a2669521609@gmail.com</a> &bull; Built with Unity 6 &amp; Meta XR SDK</div>
+    </div>
+  </footer>
+</body>
+</html>

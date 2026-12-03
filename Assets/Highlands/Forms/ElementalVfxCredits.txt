@@ -1,0 +1,5 @@
+Elemental spell animations by KTK_kumamoto, from Effekseer EffectMaterials (CC0).
+https://github.com/effekseer/EffectMaterials/tree/8bf8edfedb51ac09af3d4cf788cb81746ea75a82
+Adapted clips: ef_fire02, ef_fire03, ef_ice03, ef_lightning03, ef_wind02, ef_wind03.
+Trail, shock ring and star source textures are from the same repository.
+FrostBloom is assembled from the CC0 ms_ice03 crystal mesh. The disk filaments are derived from tx_noise05.
