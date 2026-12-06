@@ -73,6 +73,10 @@ namespace QuestSealDojo
         static readonly List<PalCreatureAgent> agents = new List<PalCreatureAgent>(32);
 
         public static int Count => agents.Count;
+        public static void ScatterPrey(Vector3 predator,float radius){
+            foreach(var a in agents)if(a && a.IsAlive && (a.role==PalRole.OasisGrazer || a.role==PalRole.LagoonSwimmer) &&
+               (a.transform.position-predator).sqrMagnitude<=radius*radius)a.AlertPack(predator,true);
+        }
 
         public static void Register(PalCreatureAgent a)
         {
@@ -108,6 +112,7 @@ namespace QuestSealDojo
 
         public static void ApplyAreaDamage(Vector3 center, float radius, SpellMix spell, SealEffects fx, float dmgMult, bool timeStop)
         {
+            if(GiantHunt.Active)GiantHunt.Active.AreaHit(center,radius,spell,dmgMult);
             for (int i = 0; i < agents.Count; i++)
             {
                 var a = agents[i];
@@ -145,7 +150,7 @@ namespace QuestSealDojo
             return best;
         }
 
-        public static bool TryHit(Vector3 from, Vector3 to, SpellMix spell, SealEffects fx, out Vector3 hitPoint, float dmgMult = 1f, int impactElement = 0)
+        public static bool TryHit(Vector3 from, Vector3 to, SpellMix spell, SealEffects fx, out Vector3 hitPoint, float dmgMult = 1f, int impactElement = 0,int field=0)
         {
             hitPoint = to;
             PalCreatureAgent best = null;
@@ -171,7 +176,7 @@ namespace QuestSealDojo
 
             hitPoint = from + ab * bestT;
             Vector3 dir = ab.sqrMagnitude > 0.0001f ? ab.normalized : Vector3.forward;
-            best.TakeSpellHit(spell, hitPoint, dir, fx, dmgMult, impactElement);
+            best.TakeSpellHit(spell, hitPoint, dir, fx, dmgMult, impactElement,field);
 
             // AOE splash / Pillar hit onto neighboring pack mobs!
             if (spell.power >= 2 || spell.form == SpellForms.Pillar || dmgMult >= 1.5f)

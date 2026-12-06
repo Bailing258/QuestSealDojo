@@ -171,7 +171,7 @@ namespace QuestSealDojo
             statusAuraMr.SetPropertyBlock(statusMpb);
         }
 
-        public void TakeSpellHit(SpellMix spell, Vector3 hitPoint, Vector3 spellDir, SealEffects fx, float dmgMult = 1f, int impactElement = 0)
+        public void TakeSpellHit(SpellMix spell, Vector3 hitPoint, Vector3 spellDir, SealEffects fx, float dmgMult = 1f, int impactElement = 0,int field=0)
         {
             if (dead) return;
             int reaction = Affinities.Reaction(spell.kind, affinity);
@@ -193,7 +193,7 @@ namespace QuestSealDojo
             staggerTilt = role == PalRole.ColossalBoss ? 14f : 24f;
 
             // Spawn visceral elemental hit impact shockwave & shards right on the monster!
-            SpellImpactEffects.Spawn(hitPoint, spellDir, impactElement > 0 ? impactElement : spell.kind, spell.power, reaction > 0 || spell.power >= 3);
+            SpellImpactEffects.Spawn(hitPoint, spellDir, impactElement > 0 ? impactElement : spell.kind, spell.power, reaction > 0 || spell.power >= 3,field);
             ApplyElementalStatus(spell.kind, hitPoint);
 
             if (healthBar) healthBar.SetHp(currentHp, maxHp);

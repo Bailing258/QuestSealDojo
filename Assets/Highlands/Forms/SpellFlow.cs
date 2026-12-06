@@ -15,7 +15,7 @@ namespace QuestSealDojo
         MaterialPropertyBlock properties;
         Stage stage;
         SpellMedium medium;
-        int family, element;
+        int family, element, field;
         bool worldEmitter;
         Light practical;
         static readonly int source=Shader.PropertyToID("_DojoFlameSource");
@@ -34,7 +34,7 @@ namespace QuestSealDojo
         void Illuminate(float time,float strength)
         {
             if(!worldEmitter)return;
-            if(family!=0 || strength<.012f){Extinguish();return;}
+            if((field==0 && family!=0 && !SpellMatter.Supports(element)) || strength<.012f){Extinguish();return;}
             if(!practical)
             {
                 var lamp=new GameObject("Flame spill");lamp.transform.SetParent(transform,false);
@@ -42,16 +42,19 @@ namespace QuestSealDojo
                 practical.color=new Color(1,.61f,.32f);practical.range=1.7f;practical.shadows=LightShadows.None;
             }
             var tip=transform.position;float scale=transform.lossyScale.x;
-            var pos=tip+(transform.forward*1.38f+Vector3.up*1.12f)*scale;
+            var pos=tip+(transform.forward*1.47f+Vector3.up*.68f)*scale;
+            Color color=field!=0?FieldMagic.LightColor(field):SpellMatter.LightColor(element);
+            practical.color=color;
+            Shader.SetGlobalColor("_DojoMatterColor",color);
             float flicker=1+.085f*Mathf.Sin(time*11.3f)+.052f*Mathf.Sin(time*19.7f)+.028f*Mathf.Cos(time*29.1f);
-            float energy=strength*flicker;
+            float energy=strength*(element==4?flicker:element==12?.83f+.16f*Mathf.Sin(time*18):.69f);
             var forward=transform.forward;
             Shader.SetGlobalVector("_DojoNib",new Vector4(tip.x,tip.y,tip.z,scale));
             Shader.SetGlobalVector("_DojoDraught",new Vector4(forward.x,forward.y,forward.z,time));
             practical.transform.position=pos;practical.enabled=true;practical.intensity=1.25f*energy;
             Shader.SetGlobalVector(source,new Vector4(pos.x,pos.y,pos.z,energy));
         }
-        public static SpellFlow Create(Transform parent, Stage stage, int element)
+        public static SpellFlow Create(Transform parent, Stage stage, int element,int field=0)
         {
             var node=new GameObject(stage+" currents");
             node.transform.SetParent(parent,false);
@@ -72,16 +75,16 @@ namespace QuestSealDojo
             flow.surface.receiveShadows=false;
             flow.surface.lightProbeUsage=LightProbeUsage.Off;
             flow.properties=new MaterialPropertyBlock();
-            flow.SetElement(element);
+            flow.SetElement(element,field);
             flow.Sample(0,0);
             return flow;
         }
-        public void SetElement(int value)
+        public void SetElement(int value,int selectedField=0)
         {
             value=Mathf.Clamp(value,1,16);
-            if(value==element)return;
-            element=value;
-            medium.Set(value);
+            if(value==element && field==selectedField)return;
+            element=value;field=selectedField;
+            medium.Set(value,field);
             switch(value)
             {
                 case 4: case 8: case 9: case 11: family=0;break;
@@ -116,6 +119,12 @@ namespace QuestSealDojo
         {
             Illuminate(playhead,strength);
             medium.Sample(playhead,showCore?Mathf.Clamp01(strength):0);
+            if(field!=0){surface.enabled=false;return;}
+            if(SpellMatter.Supports(element))
+            {
+                if(stage==Stage.Charge)strength=0;
+                else strength*=stage==Stage.Flight?.15f:element==4?.14f:0f;
+            }
             surface.enabled=strength>.002f && !(family==0 && stage==Stage.Charge);
             if(!surface.enabled)return;
             properties.SetVector(FlowId,new Vector4((float)stage,family,playhead,Mathf.Clamp01(strength)));

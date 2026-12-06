@@ -11,6 +11,10 @@ namespace QuestSealDojo
         static readonly int state=Shader.PropertyToID("_State");
         MeshRenderer layer;
         WandFlame flame;
+        SpellMatter matter;
+        FieldMagic field;
+        int selected;
+        int activeElement;
         Camera eye;
         int family=-1;
         public SpellMedium(Transform host,SpellFlow.Stage stage) {this.host=host;this.stage=stage;}
@@ -25,15 +29,22 @@ namespace QuestSealDojo
                 default:return 4;
             }
         }
-        public void Set(int element)
+        public void Set(int element,int named=0)
         {
             int next=Kind(element);
-            if(next==family)return;
+            if(element==activeElement && named==selected)return;
+            if(named==0 && selected==0 && next==family && !SpellMatter.Supports(element) && !SpellMatter.Supports(activeElement)){activeElement=element;return;}
+            selected=named;activeElement=element;
+            if(field!=null){field.Remove();field=null;}
+            if(matter!=null){matter.Remove();matter=null;}
             family=next;
             if(layer){layer.gameObject.SetActive(false);SpellForms.DestroyObject(layer.gameObject);layer=null;}
             if(flame!=null){flame.Renderer.enabled=false;SpellForms.DestroyObject(flame.Renderer.gameObject);flame=null;}
             block.Clear();
+            if(named!=0){field=new FieldMagic(host,named,stage);return;}
             bool impact=stage==SpellFlow.Stage.Impact;
+            if(impact && SpellMatter.Supports(element))return;
+            if(!impact && SpellMatter.Supports(element)){matter=new SpellMatter(host,element,stage);return;}
             if(family==0 && !impact)
             {
                 flame=new WandFlame(host,stage==SpellFlow.Stage.Flight);
@@ -49,6 +60,8 @@ namespace QuestSealDojo
         }
         public void Sample(float t,float strength)
         {
+            if(field!=null){field.Sample(t,strength);return;}
+            if(matter!=null){matter.Sample(t,strength);return;}
             if(flame!=null){flame.Sample(t,strength);return;}
             if(!layer)return;
             bool impact=stage==SpellFlow.Stage.Impact,flight=stage==SpellFlow.Stage.Flight;

@@ -196,7 +196,11 @@ namespace QuestSealDojo
 
             Vector3 hitPoint;
             Vector3 hitNormal = Vector3.up;
-            if (LockedPal)
+            if(GiantHunt.Active && GiantHunt.Active.Aim(wandTip,wandTip+fwd*MaxRange,0,out var giantPoint) &&
+               !Physics.Linecast(wandTip,giantPoint,(1<<SealEffects.FieldLayer)|(1<<GestureTravel.ObstacleLayer),QueryTriggerInteraction.Ignore)){
+                LockedPal=null;hitPoint=giantPoint;AimDirection=fwd;
+            }
+            else if (LockedPal)
             {
                 hitPoint = LockedPal.CenterWorld;
                 AimDirection = (hitPoint - wandTip).normalized;

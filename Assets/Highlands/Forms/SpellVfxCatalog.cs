@@ -68,6 +68,8 @@ namespace QuestSealDojo
     [Serializable]
     public struct SpellVfxSpec
     {
+        [NonSerialized] public bool practiceElement;
+        public int fieldMagic;
         public int id;
         public string name;
         public int primaryElement;   // 1..16

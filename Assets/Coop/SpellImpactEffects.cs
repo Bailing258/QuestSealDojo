@@ -7,6 +7,9 @@ namespace QuestSealDojo
         float age, life, diameter;
         int kind;
         SpellFlow current;
+        SpellMatter contact;
+        SurfaceStrike strike;
+        FieldMagic namedImpact;
         public float Duration => life;
         MeshRenderer body, ripple;
         Transform crystals;
@@ -20,17 +23,38 @@ namespace QuestSealDojo
         static readonly int impactSource=Shader.PropertyToID("_DojoImpactLight");
         void OnDisable()
         {
+            if(strike!=null)strike.Extinguish();
             if(contactLight && contactLight==lastFlash)Shader.SetGlobalVector(impactSource,Vector4.zero);
         }
 
-        public static SpellImpactEffects Spawn(Vector3 point, Vector3 hitDir, int element, int power, bool crit)
+        public static SpellImpactEffects Spawn(Vector3 point, Vector3 hitDir, int element, int power, bool crit,int field=0)
         {
             var node = new GameObject("Elemental impact");
             node.transform.position = point;
             var fx = node.AddComponent<SpellImpactEffects>();
             Vector3 flat=Vector3.ProjectOnPlane(hitDir,Vector3.up);
             if(flat.sqrMagnitude>.0001f) node.transform.rotation=Quaternion.LookRotation(flat);
-            fx.Build(Mathf.Clamp(element,1,16),Mathf.Clamp(power,1,3),crit);
+            Vector3 normal=-hitDir.normalized;
+            Collider receiver=null;
+            Vector3 contactPoint=point;
+            int mask=(1<<GestureTravel.ObstacleLayer)|(1<<SealEffects.FieldLayer);
+            if(Physics.Raycast(point-hitDir*.20f,hitDir,out var surface,.58f,mask,QueryTriggerInteraction.Ignore))
+            {
+                normal=surface.normal;contactPoint=surface.point;receiver=surface.collider;
+            }
+            if(field!=0)
+            {
+                node.transform.position=contactPoint+normal*.012f;
+                fx.namedImpact=new FieldMagic(node.transform,field,SpellFlow.Stage.Impact,normal,.93f+power*.065f);
+                if(receiver && receiver.GetComponentInParent<FirelightCloister>())FieldTrace.Record(field,contactPoint,normal);
+                fx.life=fx.namedImpact.Duration;
+            }
+            else if(SpellMatter.Supports(element))
+            {
+                fx.strike=new SurfaceStrike(node.transform,element,power,contactPoint,normal,receiver);
+                fx.life=fx.strike.Duration;fx.Sample(0);
+            }
+            else fx.Build(Mathf.Clamp(element,1,16),Mathf.Clamp(power,1,3),crit,false,normal,receiver as BoxCollider,contactPoint-point);
             return fx;
         }
 
@@ -46,7 +70,7 @@ namespace QuestSealDojo
             return fx;
         }
 
-        void Build(int element, int power, bool crit,bool miniature=false)
+        void Build(int element, int power, bool crit,bool miniature=false,Vector3 normal=default,BoxCollider struckBox=null,Vector3 contactOffset=default)
         {
             kind=element;
             string sheet;
@@ -71,9 +95,12 @@ namespace QuestSealDojo
             if (sheet=="Thunder" || sheet=="Nova") diameter*=1.18f;
             tint=SpellVfxCatalog.ElementColor(element);
             life*=1.34f;
+            if(SpellMatter.Supports(element))
+                contact=new SpellMatter(transform,element,SpellFlow.Stage.Impact,normal,struckBox,contactOffset);
             current=SpellFlow.Create(transform,SpellFlow.Stage.Impact,element);
             current.transform.localScale=Vector3.one*diameter*.36f;
             body=ElementalArt.Sheet(transform,sheet,ElementalArt.Surface(sheet));
+            body.enabled=contact==null || element==4;
             body.transform.localScale=Vector3.one*diameter;
             body.transform.localPosition=Vector3.up*diameter*lift;
             if(sheet=="PyreBloom")
@@ -82,6 +109,9 @@ namespace QuestSealDojo
                 body.transform.localScale=Vector3.one*diameter*.74f;
                 body.transform.localPosition=Vector3.up*diameter*.22f - Vector3.forward*.36f;
                 current.transform.localPosition=-Vector3.forward*.28f;
+            }
+            if(sheet=="PyreBloom" || SpellMatter.Supports(element))
+            {
                 if(!miniature)
                 {
                     if(lastFlash)lastFlash.enabled=false;
@@ -90,13 +120,18 @@ namespace QuestSealDojo
                     lamp.transform.localPosition=Vector3.up*.38f - Vector3.forward*.45f;
                     contactLight=lamp.AddComponent<Light>();
                     contactLight.type=LightType.Point;
-                    contactLight.color=new Color(1,.44f,.11f);
+                    contactLight.color=SpellMatter.LightColor(element);
                     contactLight.range=diameter*1.85f;
                     contactLight.shadows=LightShadows.None;
                     lastFlash=contactLight;
                 }
             }
-            if(element==10)
+            if(element==2 && normal.sqrMagnitude>.5f)
+            {
+                current.transform.rotation=Quaternion.FromToRotation(Vector3.up,normal);
+                current.transform.position+=normal*.025f;
+            }
+            if(element==10 && contact==null)
             {
                 if(!crystalMesh) crystalMesh=Resources.Load<GameObject>("ElementalVfx/FrostBloom").GetComponentInChildren<MeshFilter>().sharedMesh;
                 if(!iceMaterial)
@@ -140,9 +175,13 @@ namespace QuestSealDojo
 
         public void Sample(float seconds)
         {
+            if(namedImpact!=null){namedImpact.Sample(seconds,1);return;}
+            if(strike!=null){strike.Sample(seconds);return;}
             float t=Mathf.Clamp01(seconds/life);
+            if(contact!=null)contact.Sample(t,1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.88f,1,t)));
             if(contactLight && contactLight==lastFlash)
             {
+                Shader.SetGlobalColor("_DojoImpactColor",contactLight.color);
                 contactLight.intensity=9.6f*Mathf.Exp(-4.6f*t)*Mathf.Clamp01(t*36f);
                 contactLight.enabled=contactLight.intensity>.08f;
                 var pos=contactLight.transform.position;
@@ -172,6 +211,7 @@ namespace QuestSealDojo
             var color=tint;
             float opacity=combustion?.94f:(kind==2 || kind==15 || kind==3 || kind==7 || kind==10)?.19f:.63f;
             float fadeIn=combustion?Mathf.SmoothStep(0,1,t/.045f):1f;
+            if(contact!=null)opacity*=kind==4?.19f:0f;
             color.a=opacity*fadeIn*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.94f,t)));
             bodyParams.SetColor(ElementalArt.Tone,color);
             body.SetPropertyBlock(bodyParams);

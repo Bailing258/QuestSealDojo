@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e9a8fb1c102554a9bf16032836f758, type: 3}
+  m_Name: Asmodeus
+  m_EditorClassIdentifier: Assembly-CSharp::QuestSealDojo.GiantBossDefinition
+  title: "\u963F\u65AF\u83AB\u5FB7 \xB7 \u5DE8\u8770"
+  model: {fileID: 7829851156404661261, guid: 4d5581cafe6b1fa46a2040987246d02d, type: 3}
+  idle: {fileID: 7400000, guid: 044f43dbce0617d45be01ac49828995b, type: 2}
+  approach: {fileID: 7400000, guid: 194c8d322c183414ba32bd0b93ee9cdd, type: 2}
+  strike: {fileID: 7400000, guid: bdcc6f175ce465b469adb49d3e99720b, type: 2}
+  heavy: {fileID: 7400000, guid: 87f33e9a23c1e5b4bb4a66f1ab9b6679, type: 2}
+  hurt: {fileID: 7400000, guid: 710a0aaa4c058e046999433f64866c88, type: 2}
+  death: {fileID: 7400000, guid: e864369d47535ed48bc5a2cc7aeca543, type: 2}
+  scale: 2.9141512
+  groundOffset: 0.101424776
+  height: 6.0240088
+  radius: 2.1
+  attackReach: 6.3
+  speed: 3.25
+  serpent: 1

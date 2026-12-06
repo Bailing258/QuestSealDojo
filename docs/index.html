@@ -209,24 +209,24 @@
             <strong>QuestSealDojo</strong> is an indie first-person VR wand-spellcasting sandbox built for standalone Meta Quest 3. Trace aerial runes, flip a living 3D grimoire in your off-hand, fuse 372 elemental spells, and cast custom volumetric magic across a highland castle valley.
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary" href="https://github.com/Bailing258/QuestSealDojo/releases/download/v0.5.8-alpha/QuestSealDojo-0.5.8.apk">Download Quest 3 Alpha (v0.5.8 APK)</a>
+            <a class="btn btn-primary" href="https://github.com/Bailing258/QuestSealDojo/releases/download/v0.5.21-alpha/QuestSealDojo-0.5.21.apk">Download Quest 3 Alpha (v0.5.21 APK)</a>
             <a class="btn btn-secondary" href="https://github.com/Bailing258/QuestSealDojo" target="_blank" rel="noopener">View Code &amp; Shaders on GitHub</a>
           </div>
           <div class="meta-strip">
             <div><strong>Engine:</strong> Unity 6 (URP 17)</div>
             <div><strong>XR:</strong> OpenXR + Meta XR SDK</div>
             <div><strong>Co-op:</strong> 2-Player LAN</div>
-            <div><strong>Status:</strong> Active Alpha (v0.5.8)</div>
+            <div><strong>Status:</strong> Active Alpha (v0.5.21)</div>
           </div>
         </div>
 
         <div class="media-frame">
-          <video autoplay loop muted playsinline controls poster="media/hero-firelight.jpg">
-            <source src="media/firelight-demo.mp4" type="video/mp4" />
+          <video autoplay loop muted playsinline controls poster="media/shot-gesture-casting.jpg">
+            <source src="media/gesture-casting.mp4" type="video/mp4" />
           </video>
           <div class="caption-bar">
-            <span>Captured in Unity Mobile URP &bull; Firelight Cloister (v0.5.8)</span>
-            <span>Single-Draw-Call Volumetric Flame</span>
+            <span>Captured in Unity 6 Mobile URP &bull; Aerial Gesture Spellcasting (v0.5.21)</span>
+            <span>Lightning &rarr; Fireball &bull; Circle &rarr; Tidal &bull; Combo &rarr; Fire Dragon</span>
           </div>
         </div>
       </div>
@@ -332,10 +332,35 @@
           <p class="section-sub">All screenshots and clips are captured directly from the Quest 3 Mobile URP render profile used in the signed Android APK builds.</p>
         </div>
 
+        <div class="grid-2" style="margin-bottom: 22px;">
+          <div class="media-frame">
+            <img src="media/shot-dragon-impact.jpg" alt="Articulated 3D Blazing Fire Dragon breathing flame against cloister stonework" />
+            <div class="caption-bar">
+              <span>Articulated 3D Fire Dragon &amp; Skeletal Breath Shader</span>
+              <span>v0.5.16–v0.5.19</span>
+            </div>
+          </div>
+          <div class="media-frame">
+            <img src="media/shot-boss-duel.jpg" alt="Roaming Highland Giant Boss Asmodeus battle beneath castle terrace" />
+            <div class="caption-bar">
+              <span>Roaming Giant Bosses (Asmodeus &amp; Svart) + Sidestep Dodge</span>
+              <span>v0.5.20–v0.5.21</span>
+            </div>
+          </div>
+        </div>
+
         <div class="media-frame" style="margin-bottom: 22px;">
-          <img src="media/shot-before-after.jpg" alt="Concept target vs v0.5.7 static cutout vs v0.5.8 live volumetric flame and GGX wet stone" />
+          <img src="media/shot-dragon-cast.jpg" alt="Four-frame sequence of Fire Dragon formation, curved flight, pillar impact and tail follow-through" />
           <div class="caption-bar">
-            <span>Visual Iteration: Art Target &rarr; v0.5.7 Cutout &rarr; v0.5.8 Volumetric Curl Flame + GGX Wet Stone</span>
+            <span>Fire Dragon Cast Choreography: Formation &rarr; Banked Flight &rarr; Pillar Impact &rarr; Tail Follow-Through</span>
+            <span>Unity 6 URP</span>
+          </div>
+        </div>
+
+        <div class="media-frame" style="margin-bottom: 22px;">
+          <img src="media/shot-before-after.jpg" alt="Concept target vs v0.5.7 static cutout vs v0.5.8 live volumetric flame vs v0.5.9 fluid flame" />
+          <div class="caption-bar">
+            <span>Visual Iteration: Art Target &rarr; v0.5.7 Cutout &rarr; v0.5.8 Curl Flame &rarr; v0.5.9 Navier-Stokes Fluid Flame</span>
             <span>Unity Mobile URP</span>
           </div>
         </div>
@@ -376,6 +401,34 @@
           <h2>Recent Alpha Build Log</h2>
         </div>
         <div class="changelog">
+          <div class="log-item">
+            <div class="ver">v0.5.21</div>
+            <div>
+              <strong>Open-World Roaming Giant Bosses &amp; Wildlife Ecology</strong>
+              <p>Integrated two colossal roaming bosses—river serpent <em>Asmodeus</em> and woodland colossus <em>Svart</em>—into the Highland Castle valley with territory patrols, wildlife scatter reactions, directional telegraph attacks, stagger accumulation, sidestep dodge (Left Stick + X), and independent respawn timers.</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.20</div>
+            <div>
+              <strong>Dual-Boss Giant Hunt Arena &amp; Sidestep Combat</strong>
+              <p>Added on-demand Giant Hunt duel mode (Left Grip + Y) with 0.34s i-frame sidestep dodging, 1.55&times; punish windows during boss recovery frames, and locational hit detection.</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.15–19</div>
+            <div>
+              <strong>Articulated 3D Fire Dragon &amp; Elemental Spell Arsenal</strong>
+              <p>Built skeletal articulated Fire Dragon (<code>DragonArmature</code>, <code>DragonCastPath</code>, <code>DragonBreath</code>, <code>Scales.shader</code>) with banked flight and pillar collision, plus 18 new FieldMagic, RelicMagic, and TidalMagic spells (22 practice spells total in the Firelight Cloister).</p>
+            </div>
+          </div>
+          <div class="log-item">
+            <div class="ver">v0.5.9–14</div>
+            <div>
+              <strong>Navier-Stokes Fluid Flame &amp; Physical Surface Impacts</strong>
+              <p>Upgraded wand fire to a 448&times;448 MacCormack Navier-Stokes diffusion flame flipbook with optical-flow interpolation, plus <code>SpellMatter</code> surface fracture, wall liquid splash, and molten rock combustion shaders.</p>
+            </div>
+          </div>
           <div class="log-item">
             <div class="ver">v0.5.8</div>
             <div>

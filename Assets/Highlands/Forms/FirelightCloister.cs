@@ -23,6 +23,8 @@ namespace QuestSealDojo
                     mat.SetTexture("_Gas",Resources.Load<Texture2D>(ResourcesPath+"GasFilaments"));
                     var noise=Resources.Load<Texture2D>(ResourcesPath+"FlameNoise");
                     if(noise)mat.SetTexture("_NoiseTex",noise);
+                    var flip=Resources.Load<Texture2D>(ResourcesPath+"WandFireFlipbook");
+                    if(flip)mat.SetTexture("_FireFlip",flip);
                 }
                 mat.SetTexture("_Relief",Resources.Load<Texture2D>(ResourcesPath+"LimestoneRelief"));
             }
@@ -48,6 +50,16 @@ namespace QuestSealDojo
             var node=new GameObject("Firelight practice cloister");node.transform.position=new Vector3(0,120,0);
             var room=node.AddComponent<FirelightCloister>();
             Piece(node.transform,"CloisterMasonry",0);Piece(node.transform,"CourtyardBeyond",4);
+            var votivePrefab=Resources.Load<GameObject>("SpellMatter/VotiveStand");
+            var votiveMaterial=new Material(Resources.Load<Shader>("SpellMatter/Votive")){hideFlags=HideFlags.DontSave};
+            foreach(var place in new[]{new Vector3(-.81f,1.350f,.50f),new Vector3(.50f,1.350f,1.08f)})
+            {
+                var candles=Object.Instantiate(votivePrefab,node.transform);
+                candles.transform.localPosition=place;
+                candles.transform.localScale=Vector3.one*.46f;
+                foreach(var r in candles.GetComponentsInChildren<MeshRenderer>())r.sharedMaterial=votiveMaterial;
+            }
+            room.votiveMaterial=votiveMaterial;
             var floor=new GameObject("Walkable cloister pavement");
             floor.transform.SetParent(node.transform,false);floor.layer=SealEffects.FieldLayer;
             var m=new Mesh{name="Walkable courtyard",hideFlags=HideFlags.DontSave};
@@ -74,6 +86,7 @@ namespace QuestSealDojo
         }
         void OnEnable(){Shader.SetGlobalFloat(interior,1);}
         void OnDisable(){Shader.SetGlobalFloat(interior,0);}
-        void OnDestroy(){if(Floor && Floor.sharedMesh)SpellForms.DestroyObject(Floor.sharedMesh);}
+        Material votiveMaterial;
+        void OnDestroy(){if(votiveMaterial)SpellForms.DestroyObject(votiveMaterial);if(Floor && Floor.sharedMesh)SpellForms.DestroyObject(Floor.sharedMesh);}
     }
 }

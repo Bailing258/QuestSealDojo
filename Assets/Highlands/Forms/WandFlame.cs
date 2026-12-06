@@ -22,13 +22,16 @@ namespace QuestSealDojo
             this.flight = flight;
             var node = new GameObject("Combustion at the nib");
             node.transform.SetParent(parent, false);
-            if (!volumetricMesh) volumetricMesh = BuildVolumetricFlameMesh();
+            if (!volumetricMesh) volumetricMesh = BuildFluidFlameMesh();
             if (!material)
             {
                 material = new Material(Resources.Load<Shader>("Firelight/WandFlame")) { hideFlags = HideFlags.DontSave };
-                material.SetTexture("_NoiseTex", Resources.Load<Texture2D>("Firelight/FlameNoise"));
-                var gas = Resources.Load<Texture2D>("Firelight/GasFilaments");
-                if (gas) material.mainTexture = gas;
+                var flip = Resources.Load<Texture2D>("Firelight/WandFireFlipbook");
+                if (flip) material.mainTexture = flip;
+                var flow = Resources.Load<Texture2D>("Firelight/WandFireFlow");
+                if (flow) material.SetTexture("_FlowTex", flow);
+                var noise = Resources.Load<Texture2D>("Firelight/FlameNoise");
+                if (noise) material.SetTexture("_NoiseTex", noise);
             }
             node.AddComponent<MeshFilter>().sharedMesh = volumetricMesh;
             Renderer = node.AddComponent<MeshRenderer>();
@@ -51,9 +54,8 @@ namespace QuestSealDojo
             if (hasPrevTip)
             {
                 Vector3 delta = tip - prevTip;
-                // Clamp sudden teleport/frame jumps while keeping real hand sway inertia.
                 if (delta.sqrMagnitude < 0.25f)
-                    smoothVel = Vector3.Lerp(smoothVel, delta * 24f, 0.28f);
+                    smoothVel = Vector3.Lerp(smoothVel, delta * 24f, 0.25f);
                 else
                     smoothVel = Vector3.zero;
             }
@@ -70,16 +72,16 @@ namespace QuestSealDojo
             Renderer.SetPropertyBlock(block);
         }
 
-        static Mesh BuildVolumetricFlameMesh()
+        static Mesh BuildFluidFlameMesh()
         {
-            var verts = new List<Vector3>(2048);
-            var uvs = new List<Vector2>(2048);
-            var extras = new List<Vector4>(2048); // x: partId, y: layer/seed, z: localU/angle, w: localV/aux
-            var tris = new List<int>(6144);
+            var verts = new List<Vector3>(1536);
+            var uvs = new List<Vector2>(1536);
+            var extras = new List<Vector4>(1536); // x: partId, y: layer/seed, z: localX/angle, w: localY/v
+            var tris = new List<int>(4096);
 
-            // Part 0: 3D Volumetric Blue-Violet Pilot Nozzle Cone (16 radial x 12 axial)
+            // Part 0: Whisper-thin 3D Volumetric Blue-Violet Pilot Nozzle Cone (14 x 10)
             {
-                const int segs = 16, rings = 12;
+                const int segs = 14, rings = 10;
                 int start = verts.Count;
                 for (int r = 0; r <= rings; r++)
                 {
@@ -96,18 +98,15 @@ namespace QuestSealDojo
                     for (int s = 0; s < segs; s++)
                     {
                         int i0 = start + r * (segs + 1) + s;
-                        int i1 = i0 + 1;
-                        int i2 = i0 + segs + 1;
-                        int i3 = i2 + 1;
-                        tris.Add(i0); tris.Add(i2); tris.Add(i1);
-                        tris.Add(i1); tris.Add(i2); tris.Add(i3);
+                        tris.Add(i0); tris.Add(i0 + segs + 1); tris.Add(i0 + 1);
+                        tris.Add(i0 + 1); tris.Add(i0 + segs + 1); tris.Add(i0 + segs + 2);
                     }
             }
 
-            // Part 1: Three volumetric curved flame ribbons (hero veil, hot inner core, outer wispy curl)
+            // Part 1: Two Curved 3D Navier-Stokes Optical-Flow Fluid Sheets (20 x 20 subdivided for smooth 3D wrap & inertia!)
             {
-                const int rows = 44, cols = 10;
-                for (int layer = 0; layer < 3; layer++)
+                const int rows = 20, cols = 20;
+                for (int layer = 0; layer < 2; layer++)
                 {
                     int start = verts.Count;
                     for (int y = 0; y <= rows; y++)
@@ -118,86 +117,56 @@ namespace QuestSealDojo
                             float u = x / (float)cols;
                             verts.Add(new Vector3(u, v, layer));
                             uvs.Add(new Vector2(u, v));
-                            extras.Add(new Vector4(1f, layer, u - 0.5f, v));
+                            extras.Add(new Vector4(1f, layer, u, v));
                         }
                     }
                     for (int y = 0; y < rows; y++)
                         for (int x = 0; x < cols; x++)
                         {
                             int i0 = start + y * (cols + 1) + x;
-                            int i1 = i0 + 1;
-                            int i2 = i0 + cols + 1;
-                            int i3 = i2 + 1;
-                            tris.Add(i0); tris.Add(i2); tris.Add(i1);
-                            tris.Add(i1); tris.Add(i2); tris.Add(i3);
+                            tris.Add(i0); tris.Add(i0 + cols + 1); tris.Add(i0 + 1);
+                            tris.Add(i0 + 1); tris.Add(i0 + cols + 1); tris.Add(i0 + cols + 2);
                         }
                 }
             }
 
-            // Part 2: Rising Translucent Smoke Plume above the flame crest (22 rows x 8 cols)
+            // Part 2: Subtle Optical Air-Glow Halo (0 = warm amber atmospheric glow, 1 = whisper-blue nib glow)
             {
-                const int rows = 22, cols = 8;
-                int start = verts.Count;
-                for (int y = 0; y <= rows; y++)
-                {
-                    float v = y / (float)rows;
-                    for (int x = 0; x <= cols; x++)
-                    {
-                        float u = x / (float)cols;
-                        verts.Add(new Vector3(u, v, 0f));
-                        uvs.Add(new Vector2(u, v));
-                        extras.Add(new Vector4(2f, 0f, u - 0.5f, v));
-                    }
-                }
-                for (int y = 0; y < rows; y++)
-                    for (int x = 0; x < cols; x++)
-                    {
-                        int i0 = start + y * (cols + 1) + x;
-                        int i1 = i0 + 1;
-                        int i2 = i0 + cols + 1;
-                        int i3 = i2 + 1;
-                        tris.Add(i0); tris.Add(i2); tris.Add(i1);
-                        tris.Add(i1); tris.Add(i2); tris.Add(i3);
-                    }
-            }
-
-            // Part 3: Soft Volumetric Air-Glow Halos (0 = warm amber body halo, 1 = blue-violet nozzle glow)
-            {
+                Vector2[] corners = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
                 for (int h = 0; h < 2; h++)
                 {
                     int start = verts.Count;
-                    Vector2[] corners = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
                     for (int c = 0; c < 4; c++)
                     {
                         verts.Add(new Vector3(corners[c].x, corners[c].y, h));
                         uvs.Add(corners[c] * 0.5f + Vector2.one * 0.5f);
-                        extras.Add(new Vector4(3f, h, corners[c].x, corners[c].y));
+                        extras.Add(new Vector4(2f, h, corners[c].x, corners[c].y));
                     }
                     tris.Add(start); tris.Add(start + 2); tris.Add(start + 1);
                     tris.Add(start); tris.Add(start + 3); tris.Add(start + 2);
                 }
             }
 
-            // Part 4: 32 Live Drifting Micro-Embers / Sparks
+            // Part 3: 28 Crisp Pinpoint Micro-Embers Drifting Upward
             {
-                const int emberCount = 32;
+                const int emberCount = 28;
                 Vector2[] corners = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
                 for (int e = 0; e < emberCount; e++)
                 {
                     int start = verts.Count;
-                    float seed = Mathf.Repeat(0.137f + e * 0.61803398875f, 1f);
+                    float seed = Mathf.Repeat(0.173f + e * 0.61803398875f, 1f);
                     for (int c = 0; c < 4; c++)
                     {
                         verts.Add(new Vector3(corners[c].x, corners[c].y, e));
                         uvs.Add(corners[c] * 0.5f + Vector2.one * 0.5f);
-                        extras.Add(new Vector4(4f, seed, corners[c].x, corners[c].y));
+                        extras.Add(new Vector4(3f, seed, corners[c].x, corners[c].y));
                     }
                     tris.Add(start); tris.Add(start + 2); tris.Add(start + 1);
                     tris.Add(start); tris.Add(start + 3); tris.Add(start + 2);
                 }
             }
 
-            var mesh = new Mesh { name = "Volumetric living wand flame", hideFlags = HideFlags.DontSave };
+            var mesh = new Mesh { name = "Navier-Stokes optical-flow wand flame", hideFlags = HideFlags.DontSave };
             mesh.SetVertices(verts);
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(1, extras);

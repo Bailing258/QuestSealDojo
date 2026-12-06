@@ -40,6 +40,7 @@ namespace QuestSealDojo
             return new SpellVfxSpec
             {
                 id = 10000 + id,
+                fieldMagic = FieldMagic.FromGrimoireId(id),
                 name = name,
                 primaryElement = primaryElement,
                 secondaryElement = secondaryElement,

@@ -4,7 +4,7 @@
 
 [![Platform: Meta Quest 3](https://img.shields.io/badge/Platform-Meta%20Quest%203%20(Standalone%20VR)-0f172a?style=flat-square)](#)
 [![Engine: Unity 6 URP](https://img.shields.io/badge/Engine-Unity%206%20(6000.3.29f1)%20URP-1e293b?style=flat-square)](#)
-[![Version: v0.5.8 Alpha](https://img.shields.io/badge/Build-v0.5.8%20Alpha-d97706?style=flat-square)](#)
+[![Version: v0.5.21 Alpha](https://img.shields.io/badge/Build-v0.5.21%20Alpha-d97706?style=flat-square)](#)
 
 ---
 

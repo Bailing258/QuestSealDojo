@@ -18,15 +18,15 @@ public static class QuestApkBuild
         if (scenes.Length == 0)
             throw new BuildFailedException("Enable a scene in Build Profiles before building.");
 
-        string output = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "QuestSealDojo.apk"));
+        string output = System.Environment.GetEnvironmentVariable("DOJO_APK_OUTPUT") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "QuestSealDojo.apk"));
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         bool previousBundleSetting = EditorUserBuildSettings.buildAppBundle;
         try
         {
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
-            PlayerSettings.Android.bundleVersionCode = 13;
-            PlayerSettings.bundleVersion = "0.5.8";
+            PlayerSettings.Android.bundleVersionCode = 26;
+            PlayerSettings.bundleVersion = "0.5.21";
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,

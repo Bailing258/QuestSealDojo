@@ -8,16 +8,17 @@ namespace QuestSealDojo
         MeshRenderer spark;
         Camera eye;
         int power;
+        bool hasMatter;
         float timeAtHit,tailAge;
         bool released;
-        public static SpellBoltVisual Create(Transform host,int element,int power)
+        public static SpellBoltVisual Create(Transform host,int element,int power,int field=0)
         {
             var node=new GameObject("Traveling spell");
             node.transform.SetParent(host,false);
             var bolt=node.AddComponent<SpellBoltVisual>();
-            bolt.power=power;
+            bolt.power=power;bolt.hasMatter=field!=0 || SpellMatter.Supports(element);
             bolt.eye=Camera.main;
-            bolt.wake=SpellFlow.Create(node.transform,SpellFlow.Stage.Flight,element);
+            bolt.wake=SpellFlow.Create(node.transform,SpellFlow.Stage.Flight,element,field);
             bolt.spark=ElementalArt.Sheet(node.transform,"Hot tip",ElementalArt.Surface("Spark"));
             var block=new MaterialPropertyBlock();
             var hot=SpellVfxCatalog.ElementColor(element);
@@ -33,13 +34,14 @@ namespace QuestSealDojo
             float radius=.17f+.035f*power;
             wake.transform.localScale=new Vector3(radius,radius,Mathf.Clamp(distance*.25f,.012f,.49f));
             wake.Sample(secs,alpha,!released);
-            spark.enabled=!released;
+            spark.enabled=!released && !hasMatter;
             spark.transform.localScale=Vector3.one*(radius*(1.13f+.12f*Mathf.Sin(secs*17)));
             if(!eye)eye=Camera.main;
             ElementalArt.Face(spark.transform,eye);
         }
         public void LeaveAfterimage(float secs,Vector3 point)
         {
+            if(hasMatter){gameObject.SetActive(false);return;}
             transform.SetParent(null,true);
             transform.position=point;
             timeAtHit=secs;released=true;

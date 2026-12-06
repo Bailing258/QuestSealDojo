@@ -13,10 +13,15 @@ namespace QuestSealDojo
         public static int ParryCount { get; private set; }
         public static readonly HashSet<string> CapturedSpecies = new HashSet<string>();
         static float lastHitTime = -99f;
+        static bool dueling;
+        static float regenFraction;
+        public static void WildThreat(bool value){if(dueling && !value)lastHitTime=Time.time;dueling=value;}
+        public static void Revive(){dueling=false;Hp=MaxHp;regenFraction=0;lastHitTime=Time.time;}
 
         public static void TakeHit(int dmg, Vector3 hitPos, Font font)
         {
-            Hp = Mathf.Max(10, Hp - Mathf.Max(1, dmg));
+            if(Hp<=0)return;
+            Hp = Mathf.Max(dueling?0:10, Hp - Mathf.Max(1, dmg));regenFraction=0;
             lastHitTime = Time.time;
             ArcaneAudioHaptics.PulseHaptic(false, 0.72f, 0.22f);
             ArcaneAudioHaptics.PulseHaptic(true, 0.72f, 0.22f);
@@ -25,8 +30,9 @@ namespace QuestSealDojo
 
         public static void TickRegen(float dt)
         {
-            if (Hp < MaxHp && Time.time - lastHitTime > 4.5f)
-                Hp = Mathf.Min(MaxHp, Hp + Mathf.RoundToInt(dt * 12f + 0.45f));
+            if (!dueling && Hp>0 && Hp < MaxHp && Time.time - lastHitTime > 4.5f){
+                regenFraction+=dt*12f;int gain=Mathf.FloorToInt(regenFraction);regenFraction-=gain;Hp=Mathf.Min(MaxHp,Hp+gain);
+            }
         }
 
         public static void RegisterCapture(string species)

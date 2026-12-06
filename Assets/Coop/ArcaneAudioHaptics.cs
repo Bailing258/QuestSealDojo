@@ -99,10 +99,28 @@ namespace QuestSealDojo
             PulseHaptic(true, 0.22f, 0.06f);
         }
 
-        public static void PlayCast(Vector3 pos, int element, int power)
+        static AudioClip ElementSound(int element,bool impact,int field)
+        {
+            if(field!=0)
+            {
+                string path=(field>=13?"TidalMagic/":field>=7?"RelicMagic/":"FieldMagic/")+(impact?"Hit":"Cast")+field;
+                if(!clips.TryGetValue(path,out var clip))clips[path]=clip=Resources.Load<AudioClip>(path);
+                return clip;
+            }
+            return ElementSound(element,impact);
+        }
+        static AudioClip ElementSound(int element,bool impact)
+        {
+            if(!SpellMatter.Supports(element))return null;
+            string key=(impact?"Hit":"Cast")+element;
+            if(!clips.TryGetValue(key,out var audio))
+                clips[key]=audio=Resources.Load<AudioClip>("SpellMatter/Audio/"+key);
+            return audio;
+        }
+        public static void PlayCast(Vector3 pos, int element, int power,int field=0)
         {
             float baseHz = element == 4 || element == 9 ? 160f : (element == 12 ? 340f : (element == 10 || element == 2 ? 260f : 210f));
-            var clip = GetOrBuild("cast_" + (element % 4), 0.36f, (t, u) =>
+            var clip = ElementSound(element,false,field) ?? GetOrBuild("cast_" + element, 0.36f, (t, u) =>
             {
                 float env = Mathf.Pow(1f - u, 1.6f) * Mathf.Min(1f, u * 22f);
                 float sweep = Mathf.Lerp(baseHz * 2.2f, baseHz * 0.7f, u);
@@ -114,9 +132,9 @@ namespace QuestSealDojo
             PulseHaptic(true, 0.38f + 0.15f * power, 0.10f);
         }
 
-        public static void PlayImpact(Vector3 pos, bool crit)
+        public static void PlayImpact(Vector3 pos, bool crit,int element=0,int field=0)
         {
-            var clip = GetOrBuild(crit ? "impact_crit" : "impact_std", crit ? 0.52f : 0.34f, (t, u) =>
+            var clip = ElementSound(element,true,field) ?? GetOrBuild(crit ? "impact_crit" : "impact_std", crit ? 0.52f : 0.34f, (t, u) =>
             {
                 float env = Mathf.Pow(1f - u, 2.0f);
                 float sub = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(135f, 38f, u) * t) * 0.70f;
@@ -124,7 +142,7 @@ namespace QuestSealDojo
                 float bell = crit ? Mathf.Sin(2f * Mathf.PI * 1046f * t) * 0.30f * Mathf.Pow(1f - u, 1.5f) : 0f;
                 return (sub + crack + bell) * env * 0.85f;
             });
-            PlayAt(clip, pos, crit ? 0.85f : 0.62f, Random.Range(0.94f, 1.06f));
+            PlayAt(clip, pos, crit ? 0.85f : 0.62f, field==11?1f:Random.Range(0.94f, 1.06f));
             PulseHaptic(true, crit ? 0.78f : 0.42f, crit ? 0.18f : 0.09f);
         }
 

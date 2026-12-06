@@ -25,6 +25,12 @@ namespace QuestSealDojo
         readonly int[] hp=new int[3];
         readonly int[] affinities=new int[3];
         public Font uiFont;
+        public GiantHunt Hunt { get; private set; }
+        public void PopulateWilds(Transform head){
+            if(Online || !terrain || !head)return;
+            if(!Hunt)Hunt=gameObject.AddComponent<GiantHunt>();
+            Hunt.enabled=true;Hunt.Populate(head,terrain,uiFont);
+        }
         public string LastReactionNotice {get;private set;}="";
         readonly Dictionary<int,Transform[]> others=new Dictionary<int,Transform[]>();
         readonly Dictionary<long,WandBolt> bolts=new Dictionary<long,WandBolt>();
@@ -94,8 +100,9 @@ namespace QuestSealDojo
             Vector3 face=Vector3.ProjectOnPlane(Gate-positions[i],Vector3.up);
             if(face.sqrMagnitude>.001f)t.rotation=Quaternion.LookRotation(face);
         }
-        public bool LocalHit(Vector3 a,Vector3 b,SpellMix spell,out Vector3 where)
+        public bool LocalHit(Vector3 a,Vector3 b,SpellMix spell,out Vector3 where,float multiplier=1f)
         {
+            if(!Online && Hunt && Hunt.Hit(a,b,spell,multiplier,out where))return true;
             where=b;if(Online||Phase!=1)return false;
             int which=-1;float first=2;Vector3 ab=b-a;
             float sweep=.64f+.065f*spell.power+(spell.form==SpellForms.Dragon?.25f:0f);
@@ -140,7 +147,7 @@ namespace QuestSealDojo
             float reach=24;
             if(Physics.SphereCast(at,.065f,direction,out var hit,24,(1<<GestureTravel.ObstacleLayer)|(1<<SealEffects.FieldLayer),QueryTriggerInteraction.Ignore))
                 reach=Mathf.Max(.05f,hit.distance);
-            if(Online) link.Send(JsonUtility.ToJson(new DojoCast {seq=++seq,rune=spell.kind,power=spell.power,weave=spell.weave,form=spell.form,p=at,d=direction,reach=reach}));
+            if(Online && !spec.practiceElement) link.Send(JsonUtility.ToJson(new DojoCast {seq=++seq,rune=spell.kind,power=spell.power,weave=spell.weave,form=spell.form,p=at,d=direction,reach=reach}));
             else WandBolt.SpawnSpec(spell,spec,dmgMult,at,direction,reach,false,effects,this);
         }
         public void SendPose(Transform head,Vector3 l,Vector3 r,int hands)
@@ -204,6 +211,7 @@ namespace QuestSealDojo
         void Update()
         {
             if(link!=null) while(link.Read(out var json)){var msg=JsonUtility.FromJson<DojoPacket>(json);if(msg!=null)Message(msg);}
+            if(Hunt){Hunt.enabled=!Online;if(Hunt.enabled)Hunt.Step(Time.deltaTime);}
             if(Phase!=1)return;
             bool attack=false;
             for(int i=0;i<3;i++) if(hp[i]>0)

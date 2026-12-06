@@ -8,7 +8,7 @@ namespace QuestSealDojo
 {
     public struct WandInput
     {
-        public bool right,left,cast,clear,jump,talk,address,sprint,menu;
+        public bool right,left,cast,clear,jump,talk,address,sprint,menu,cycle;
         public float trigger,leftTrigger,turn;
         public Vector2 move;
         public Vector3 rightPos,leftPos;
@@ -37,6 +37,7 @@ namespace QuestSealDojo
                 rd.TryGetFeatureValue(CommonUsages.trigger,out var trigger);
                 result.trigger=Mathf.Max(trigger,OVRInput.Get(OVRInput.RawAxis1D.RIndexTrigger,OVRInput.Controller.RTouch));
                 result.cast=Key(rd,CommonUsages.primaryButton,OVRInput.RawButton.A,OVRInput.Controller.RTouch);
+                result.cycle=Key(rd,CommonUsages.primary2DAxisClick,OVRInput.RawButton.RThumbstick,OVRInput.Controller.RTouch);
                 result.clear=Key(rd,CommonUsages.secondaryButton,OVRInput.RawButton.B,OVRInput.Controller.RTouch);
                 rd.TryGetFeatureValue(CommonUsages.primary2DAxis,out var turn);
                 result.turn=turn.sqrMagnitude>.001f?turn.x:OVRInput.Get(OVRInput.RawAxis2D.RThumbstick,OVRInput.Controller.RTouch).x;
@@ -115,11 +116,22 @@ namespace QuestSealDojo
             for(int i=0;i<roomCameras.Length;i++)
                 if(roomCameras[i])roomCameras[i].farClipPlane=outsideFarClips[i];
         }
+        static readonly int[] PracticeSpells={3,10,15,1,0,2,7,14,17,22,6,11,18,19,23,21,4,5,8,12,13,20};
+        static readonly string[] PracticeNames={"熔岩火球","霜裂晶枪","枝状雷弧","旋流水珠","岩锥裂地","翠岚风刃","狂沙飓风带","天降陨星雨","圣域晶华莲","虚空星门·黑洞","泥沼咒链笼","焰风焚天凤","巴洛克时之沙漏","星穹天球仪","镇魂圣钟·陨星","裂空双月斩","星尘秘弹","苍穹星盾","陨火星陨彗","沧澜螺旋柱","炽炎啸天神龙","裂地极霜晶簇"};
+        int practiceIndex;
+        void CyclePracticeSpell()
+        {
+            practiceIndex=(practiceIndex+1)%PracticeSpells.Length;
+            chargeStart=Time.time;
+            Note(PracticeNames[practiceIndex]+" · A 施放",1.8f);
+        }
         bool ActiveSpell(out SpellVfxSpec spec,out SpellMix mix,out float damage)
         {
             if(InCloister)
             {
-                var fire=GrimoireRegistry.Get(3);spec=fire.ToVfxSpec();mix=fire.ToSpellMix();damage=fire.damageMultiplier;return true;
+                var spell=GrimoireRegistry.Get(PracticeSpells[practiceIndex]);
+                spec=spell.ToVfxSpec();spec.practiceElement=true;spec.name=PracticeNames[practiceIndex];
+                mix=spell.ToSpellMix();damage=spell.damageMultiplier;return true;
             }
             return grimoire.TryGetActiveSpec(out spec,out mix,out damage);
         }
@@ -309,6 +321,16 @@ namespace QuestSealDojo
                 keyboard=null;
             }
             bool keyboardOpen=keyboard!=null;
+            if(!encounter.Online && !InCloister)encounter.PopulateWilds(head);
+            if(encounter.Hunt){
+                encounter.Hunt.ExplorerPresent=!InCloister;
+                encounter.Hunt.Paused=!focused || keyboardOpen || (titleMenu && titleMenu.IsMenuOpen);
+                if(encounter.Hunt.NeedsRespawn && !encounter.Hunt.Paused){
+                    var shift=head.position-rig.transform.position;
+                    rig.transform.position=new Vector3(-shift.x,0,-shift.z);
+                    encounter.Hunt.RevivePlayer();Note("已在王城观景台苏醒",2.5f);
+                }
+            }
             if(!keyboardOpen && input.address&&!prior.address && !drawing && TouchScreenKeyboard.isSupported)
                 keyboard=TouchScreenKeyboard.Open(PlayerPrefs.GetString(WandEncounter.HostKey,""),TouchScreenKeyboardType.NumbersAndPunctuation,false,false,false,false,"房间 IP（留空自动发现）");
             if(!input.right){CancelStroke();locked=true;}else if(input.trigger<.28f)locked=false;
@@ -347,8 +369,8 @@ namespace QuestSealDojo
                 }
                 else if(menuAct==VrMenuAction.FirelightPractice)
                 {
-                    locked=true;EnterCloister(head);
-                    Note("火光回廊 · 移动右手观察石面反光，按 A 施法",3.2f);
+                    locked=true;practiceIndex=0;EnterCloister(head);
+                    Note("元素试炼 · 按下右摇杆换法术，按 A 施放",3.2f);
                 }
                 else if(menuAct==VrMenuAction.ResetToTerrace)
                 {
@@ -380,6 +402,8 @@ namespace QuestSealDojo
                 }
             }
 
+            if(InCloister && input.cycle && !prior.cycle && !drawing && !grimoireOpen && !keyboardOpen)
+                CyclePracticeSpell();
             Vector3 castDir=(reticle && reticle.HasTarget)?reticle.AimDirection:forward;
             if(!keyboardOpen && input.right)
             {
@@ -450,7 +474,10 @@ namespace QuestSealDojo
                 else if(!encounter.Talk(head.position))
                     Note(encounter.Phase==1?"守住营地，击退晶怪":"走近王城守望者或巨鹰雕像，再按 Y");
             }
-            travel.ControllerTick(rig.transform,head,input.move,input.turn,input.sprint,!grimoireOpen && input.jump&&!prior.jump,
+            bool evadeKey=encounter.Hunt && encounter.Hunt.enabled && !InCloister && input.move.sqrMagnitude>.09f;
+            bool jumpPressed=focused && !keyboardOpen && !grimoireOpen && !drawing && input.jump&&!prior.jump;
+            if(evadeKey && jumpPressed && encounter.Hunt.Dodge())travel.BeginSidestep(head,input.move);
+            travel.ControllerTick(rig.transform,head,input.move,input.turn,input.sprint,!evadeKey && jumpPressed,
                 !focused || (!input.left && !input.right)||drawing||keyboardOpen||grimoireOpen,Time.deltaTime);
             encounter.SendPose(head,input.leftPos,input.rightPos,(input.left?1:0)|(input.right?2:0));
             SpellVfxSpec eqSpec=default;
@@ -460,15 +487,16 @@ namespace QuestSealDojo
             if(gathering)
             {
                 int element=recipe.Count>0 ? CurrentSpell().kind : (input.sprint ? 16 : hasEquipped ? eqSpec.primaryElement : 5);
+                int field=recipe.Count==0 && !input.sprint && hasEquipped?eqSpec.fieldMagic:0;
                 if(!charge)
                 {
-                    charge=SpellFlow.Create(wand,SpellFlow.Stage.Charge,element);
+                    charge=SpellFlow.Create(wand,SpellFlow.Stage.Charge,element,field);
                     charge.EnableWandLighting();
                     charge.transform.localPosition=Vector3.forward*TipOffset;
                     chargeStart=Time.time;
                 }
                 if(!charge.gameObject.activeSelf) {charge.gameObject.SetActive(true);chargeStart=Time.time;}
-                charge.SetElement(element);
+                charge.SetElement(element,field);
                 charge.transform.localScale=Vector3.one*(drawing ? .10f : .083f);
                 float elapsed=Time.time-chargeStart;
                 float readiness=Mathf.SmoothStep(0,1,elapsed/.23f);
@@ -496,6 +524,7 @@ namespace QuestSealDojo
                     (hasEquipped?$"已装配 {spellPreview} [A直放] · 按住左扳机翻魔典 / 右扳机画符":"按住右扳机画符 · 按住左扳机翻开3D魔典 [X装配/Y熔炼]")));
             string quest=encounter.Phase==1?$"晶怪 {encounter.Kills}/3   营火 {encounter.Ward}/6{reaction}":encounter.Phase==2?"守护成功 · 找守望者再挑战":encounter.Phase==3?"营火熄灭 · 找守望者再挑战":"走近守望者，按 Y 接任务";
             string biomeTag=PalworldMapSystem.BiomeName(head.position);
+            if(!encounter.Online && encounter.Hunt && encounter.Hunt.Status!="")quest=encounter.Hunt.Status;
             string vitTag=$"护盾 {PlayerVitality.Hp}/100 · 收服 {PlayerVitality.CapturedCount}";
             string text=action+"\n"+biomeTag+"   ·   "+vitTag+"   ·   "+bookTag+"   ·   "+quest;
             if(InCloister && !drawing && recipe.Count==0)text=Time.unscaledTime<noticeUntil?notice:"";
