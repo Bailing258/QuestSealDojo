@@ -65,5 +65,5 @@ QuestSealDojo/
 
 ## License & Contact
 
-- **Developer**: Bailing258
-- **Contact**: `a2669521609@gmail.com`
+- **Developer**: Bailing (`Bailing258`)
+- **Contact**: `ajingzhu939@gmail.com` / `a2669521609@gmail.com`
